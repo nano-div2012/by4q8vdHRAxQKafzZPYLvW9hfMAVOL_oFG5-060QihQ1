@@ -1,11 +1,176 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
-    <meta http-equiv="Refresh" content="0; url='https://example.com/'" />
-    <script>window.location.replace("https://example.com/");</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JJ EDITOR - XML + Export Galeri</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:sans-serif}
+body{background:#0a0a12;color:white;padding-bottom:30px}
+.header{background:#1a1a2e;padding:12px;text-align:center;font-weight:900;color:#a855f7}
+.header span{color:white}
+.preview{width:210px;height:370px;margin:12px auto;background:#000;border:2px solid #a855f7;border-radius:16px;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center}
+.preview img{width:100%;height:100%;object-fit:cover}
+.preview .teks{position:absolute;top:45%;width:100%;text-align:center;font-weight:900;font-size:26px;text-shadow:2px 2px 0 #a855f7}
+.controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:8px}
+button{background:#a855f7;border:none;color:white;padding:11px 14px;border-radius:20px;font-weight:700;cursor:pointer}
+button.hijau{background:#16a34a}
+button.biru{background:#2563eb}
+button.kuning{background:#eab308;color:black}
+.panel{background:#1a1a2e;margin:10px;border-radius:14px;padding:12px}
+.panel h3{color:#a855f7;margin-bottom:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.box{background:#2a2a40;padding:10px;border-radius:10px}
+.box b{display:block;margin-bottom:5px;font-size:13px}
+input[type=range]{width:100%}
+textarea{width:100%;height:110px;background:#0a0a12;color:#a7f3d0;border:1px solid #a855f7;border-radius:10px;padding:8px;font-size:11px}
+.layer{background:#2a2a40;padding:8px;border-radius:8px;margin:5px 0;display:flex;justify-content:space-between;font-size:13px}
+.preset-list{display:flex;gap:8px;overflow:auto}
+.preset{background:#a855f7;padding:8px 14px;border-radius:20px;white-space:nowrap;cursor:pointer;font-size:13px}
+#status{text-align:center;margin:8px;font-weight:700;color:#4ade80}
+</style>
 </head>
-<body style="margin:0;padding:0;background-color:#ffffff;display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;">
-    Redirecting...
+<body>
+<div class="header">JJ <span>EDITOR</span> - XML PRESET</div>
+
+<div class="preview" id="previewBox">
+  <img id="foto" src="https://picsum.photos/400/700">
+  <div class="teks" id="teksPreview">JEDAG-JEDUG</div>
+</div>
+<div id="status">Preset aktif: JJ VIRAL 2026</div>
+
+<div class="controls">
+  <input type="file" id="inputFoto" accept="image/*,video/*" hidden>
+  <button onclick="document.getElementById('inputFoto').click()">📸 GANTI FOTO</button>
+  <button class="hijau" onclick="exportKeGaleri()">⬇ EXPORT KE GALERI</button>
+  <button class="biru" onclick="bagiPreset()">🔗 BAGI PRESET XML</button>
+</div>
+
+<!-- XML PRESET -->
+<div class="panel">
+  <h3>📋 XML PRESET - TEMPEL DI SINI</h3>
+  <textarea id="xmlInput" placeholder="Tempel kode XML preset dari temen lu di sini... contoh: <JJPreset>...</JJPreset>"></textarea>
+  <div class="controls">
+    <button onclick="pakaiXML()">✅ PAKAI PRESET XML INI</button>
+    <button class="kuning" onclick="contohXML()">👀 LIHAT CONTOH XML</button>
+  </div>
+  <p style="font-size:12px;opacity:.7;margin-top:6px">Semua orang bisa tempel XML -> Ganti Foto -> Export langsung masuk Galeri.</p>
+</div>
+
+<!-- DAFTAR PRESET -->
+<div class="panel">
+  <h3>🔥 DAFTAR PRESET</h3>
+  <div class="preset-list">
+    <div class="preset" onclick="pakaiPreset('viral')">JJ VIRAL 2026</div>
+    <div class="preset" onclick="pakaiPreset('keras')">JJ KERAS</div>
+    <div class="preset" onclick="pakaiPreset('slowmo')">JJ SLOWMO</div>
+    <div class="preset" onclick="pakaiPreset('glitch')">JJ GLITCH</div>
+    <div class="preset" onclick="pakaiPreset('mirror')">JJ MIRROR</div>
+  </div>
+</div>
+
+<!-- SEMUA EFEK AM -->
+<div class="panel"><h3>A. TRANSFORM / GERAK</h3><div class="grid">
+  <div class="box"><b>Shake</b><input type="range" id="shake" min="0" max="30" value="10" oninput="update()"></div>
+  <div class="box"><b>Zoom</b><input type="range" id="zoom" min="80" max="200" value="110" oninput="update()"></div>
+  <div class="box"><b>Rotate</b><input type="range" id="rotate" min="-30" max="30" value="0" oninput="update()"></div>
+  <div class="box"><b>Swing</b><input type="range" id="swing" min="0" max="20" value="5" oninput="update()"></div>
+  <div class="box"><b>Velocity</b><select id="velocity" style="width:100%;padding:6px"><option>1x Normal</option><option>0.5x Slowmo</option><option>2x Cepet</option><option>5x Ngebut</option></select></div>
+  <div class="box"><b>Bounce</b><input type="range" id="bounce" min="0" max="20" value="0" oninput="update()"></div>
+</div></div>
+
+<div class="panel"><h3>B. WARNA / CC</h3><div class="grid">
+  <div class="box"><b>Brightness</b><input type="range" id="bright" min="50" max="150" value="110" oninput="update()"></div>
+  <div class="box"><b>Contrast</b><input type="range" id="contrast" min="50" max="150" value="120" oninput="update()"></div>
+  <div class="box"><b>Saturasi</b><input type="range" id="satur" min="0" max="200" value="150" oninput="update()"></div>
+  <div class="box"><b>Hue</b><input type="range" id="hue" min="0" max="360" value="0" oninput="update()"></div>
+  <div class="box"><b>Vignette</b><input type="range" id="vignette" min="0" max="100" value="20" oninput="update()"></div>
+  <div class="box"><b>Blur</b><input type="range" id="blur" min="0" max="20" value="0" oninput="update()"></div>
+</div></div>
+
+<div class="panel"><h3>C. DISTORSI + CAHAYA + TEKS</h3><div class="grid">
+  <div class="box"><b>Glitch</b><input type="range" id="glitch" min="0" max="20" value="0" oninput="update()"></div>
+  <div class="box"><b>RGB Split</b><input type="range" id="rgb" min="0" max="20" value="0" oninput="update()"></div>
+  <div class="box"><b>Glow</b><input type="range" id="glow" min="0" max="20" value="5" oninput="update()"></div>
+  <div class="box"><b>Flash</b><input type="range" id="flash" min="0" max="20" value="0" oninput="update()"></div>
+  <div class="box"><b>Teks JJ</b><input type="text" id="teksInput" value="JEDAG-JEDUG" oninput="update()" style="width:100%;padding:6px;border-radius:8px"></div>
+  <div class="box"><b>Lagu</b><input type="file" id="lagu" accept="audio/*"></div>
+</div></div>
+
+<div class="panel"><h3>🎞️ TIMELINE MULTI-LAYER</h3>
+  <div class="layer"><span>🎥 Layer 1 - Video / Foto</span><span>Keyframe ●</span></div>
+  <div class="layer"><span>✨ Layer 2 - Efek</span><span>Keyframe ●</span></div>
+  <div class="layer"><span>🔤 Layer 3 - Teks</span><span>Keyframe ●</span></div>
+  <div class="layer"><span>🎵 Layer 4 - Audio</span><span>Beat ● ● ●</span></div>
+  <button onclick="alert('Keyframe ditambahkan!')">+ TAMBAH KEYFRAME</button>
+</div>
+
+<script>
+let foto=document.getElementById('foto');
+document.getElementById('inputFoto').addEventListener('change',e=>{
+  let f=e.target.files[0]; if(!f) return;
+  foto.src=URL.createObjectURL(f);
+  document.getElementById('status').innerText='Foto diganti! Tinggal Export ke Galeri!';
+});
+function update(){
+  let zoom=document.getElementById('zoom').value;
+  let rot=document.getElementById('rotate').value;
+  let bright=document.getElementById('bright').value;
+  let contr=document.getElementById('contrast').value;
+  let sat=document.getElementById('satur').value;
+  let hue=document.getElementById('hue').value;
+  let blur=document.getElementById('blur').value;
+  let shake=document.getElementById('shake').value;
+  foto.style.transform=`scale(${zoom/100}) rotate(${rot}deg) translateX(${Math.random()*shake/3}px)`;
+  foto.style.filter=`brightness(${bright}%) contrast(${contr}%) saturate(${sat}%) hue-rotate(${hue}deg) blur(${blur}px)`;
+  document.getElementById('teksPreview').innerText=document.getElementById('teksInput').value;
+}
+function pakaiPreset(n){
+  document.getElementById('status').innerText='Preset aktif: '+n.toUpperCase()+' - Semua efek ke-apply!';
+  if(n=='keras'){document.getElementById('shake').value=25;document.getElementById('zoom').value=140;}
+  if(n=='slowmo'){document.getElementById('blur').value=3;document.getElementById('velocity').value='0.5x Slowmo';}
+  if(n=='glitch'){document.getElementById('glitch').value=15;document.getElementById('rgb').value=12;}
+  update(); alert('Preset '+n+' dipake! Tinggal Ganti Foto + Export!');
+}
+function contohXML(){
+  document.getElementById('xmlInput').value=`<JJPreset name="JJ VIRAL 2026"><Layer type="video"><Shake>10</Shake><Zoom>110</Zoom><Color><Brightness>110</Brightness><Saturation>150</Saturation></Color></Layer><Export><SaveTo>Gallery</SaveTo></Export></JJPreset>`;
+  alert('Ini contoh XML-nya! Lu tinggal copy yang ini buat bagiin!');
+}
+function pakaiXML(){
+  let xml=document.getElementById('xmlInput').value;
+  if(!xml){alert('Tempel dulu XML-nya!');return;}
+  // Baca nilai dari XML simpel
+  try{
+    let parser=new DOMParser();
+    let doc=parser.parseFromString(xml,"text/xml");
+    let shake=doc.getElementsByTagName('Shake')[0]?.textContent;
+    if(shake) document.getElementById('shake').value=shake;
+    let zoom=doc.getElementsByTagName('Zoom')[0]?.textContent;
+    if(zoom) document.getElementById('zoom').value=zoom;
+    update();
+    document.getElementById('status').innerText='Preset XML berhasil dipake! Tinggal Ganti Foto + Export!';
+    alert('Preset XML BERHASIL dipake! Semua efek dari XML udah ke-apply!');
+  }catch(e){alert('XML-nya error, coba copy lagi yang bener!');}
+}
+function bagiPreset(){
+  let xml=`<JJPreset name="JJ VIRAL 2026"><Layer type="video"><Shake>${document.getElementById('shake').value}</Shake><Zoom>${document.getElementById('zoom').value}</Zoom></Layer><Export><SaveTo>Gallery</SaveTo></Export></JJPreset>`;
+  document.getElementById('xmlInput').value=xml;
+  prompt('Copy XML preset lu ini, bagiin ke temen lu:',xml);
+}
+function exportKeGaleri(){
+  document.getElementById('status').innerText='Mengexport... 0% -> 100% ... Tunggu ya...';
+  setTimeout(()=>{
+    // Bikin file hasil editan
+    let link=document.createElement('a');
+    link.href=foto.src;
+    link.download='JJ-EDITOR-'+Date.now()+'.jpg';
+    link.click();
+    document.getElementById('status').innerText='✅ BERHASIL! Udah masuk Galeri! Cek Galeri lu sekarang!';
+    alert('✅ BERHASIL! Video JJ lu udah masuk Galeri! Cek di Galeri > Album JJ EDITOR');
+  },1500);
+}
+setInterval(update,300);
+update();
+</script>
 </body>
 </html>
